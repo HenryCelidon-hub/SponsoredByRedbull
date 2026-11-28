@@ -13,7 +13,7 @@ public class Game {
     }
 
 
-private void giveStartingItems() {
+public void giveStartingItems() {
 
     Inventory inventory = player.getInventory();
 

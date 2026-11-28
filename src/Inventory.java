@@ -105,6 +105,27 @@ public class Inventory {
                 ? 0 : equippedArmor.getDefenseBonus();
     }
 
+
+    public java.util.List<Weapon> getWeapons() {
+        return java.util.Collections.unmodifiableList(weapons);
+    }
+
+    public java.util.List<Armor> getArmor() {
+        return java.util.Collections.unmodifiableList(armor);
+    }
+
+    public java.util.List<Potion> getPotions() {
+        return java.util.Collections.unmodifiableList(potions);
+    }
+
+    public Weapon getEquippedWeapon() {
+        return equippedWeapon;
+    }
+
+    public Armor getEquippedArmor() {
+        return equippedArmor;
+    }
+
     public void displayInventory() {
         System.out.println("\n===== INVENTORY =====");
 

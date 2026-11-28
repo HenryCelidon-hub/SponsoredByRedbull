@@ -1,71 +1,63 @@
-
 import java.util.Random;
 import java.util.Scanner;
 
 public class Exploration {
-
     private final Character player;
     private final Scanner scanner;
-    private final Random random;
-    private final LootGenerator lootGenerator;
+    private final Random random = new Random();
+    private final LootGenerator lootGenerator = new LootGenerator();
 
     public Exploration(Character player, Scanner scanner) {
         this.player = player;
         this.scanner = scanner;
-        this.random = new Random();
-        this.lootGenerator = new LootGenerator();
     }
 
-    public void explore(Biome biome) {
-
-        if (player.getHealth() <= 0) {
-            System.out.println("You cannot explore while defeated.");
-            return;
-        }
-
-        System.out.println("\nExploring the " + biome + "...");
+    /** Generates an event for the Swing interface without reading console input. */
+    public ExplorationEvent exploreForGui(Biome biome) {
+        if (player.getHealth() <= 0)
+            return new ExplorationEvent(ExplorationEvent.Type.NOTHING, null, null,
+                    "You cannot explore while defeated.");
 
         int roll = random.nextInt(100);
-
         if (roll < biome.getEnemyChance()) {
-            encounterEnemy(biome);
-
-        } else if (roll < biome.getEnemyChance()
-                + biome.getTreasureChance()) {
-            lootGenerator.openChest(player, scanner);
-
-        } else {
-            System.out.println("You explored the area but found nothing.");
+            String[] enemies = biome.getEnemies();
+            String name = enemies[random.nextInt(enemies.length)];
+            int min = Math.max(1, player.getLevel() - 5);
+            int max = player.getLevel() + 3;
+            int level = random.nextInt(max - min + 1) + min;
+            Enemy enemy = new Enemy(name, level);
+            return new ExplorationEvent(ExplorationEvent.Type.ENCOUNTER, enemy, null,
+                    "A level " + level + " " + name + " appears!");
         }
+        if (roll < biome.getEnemyChance() + biome.getTreasureChance())
+            return new ExplorationEvent(ExplorationEvent.Type.TREASURE, null,
+                    lootGenerator.generateChestItems(player), "You discovered a treasure chest!");
+        return new ExplorationEvent(ExplorationEvent.Type.NOTHING, null, null,
+                "You explored the " + biome + " but found nothing.");
     }
 
-    private void encounterEnemy(Biome biome) {
+    public void awardChestItem(Item item) { lootGenerator.addToInventory(item, player); }
+    public Item generateEnemyDrop(Enemy enemy) {
+        return lootGenerator.generateEnemyDrop(enemy, player);
+    }
 
-        String[] enemies = biome.getEnemies();
-        String enemyName = enemies[random.nextInt(enemies.length)];
-
-        int playerLevel = player.getLevel();
-
-        int minLevel = Math.max(1, playerLevel - 5);
-        int maxLevel = playerLevel + 3;
-
-        int enemyLevel = random.nextInt(
-                maxLevel - minLevel + 1
-        ) + minLevel;
-
-        Enemy enemy = new Enemy(enemyName, enemyLevel);
-
-        Combat combat = new Combat(player, enemy, scanner);
-        CombatResult result = combat.start();
-
-        if (result == CombatResult.VICTORY) {
-            lootGenerator.generateEnemyDrop(enemy, player);
-
-        } else if (result == CombatResult.FLED) {
-            System.out.println("You escaped without receiving rewards.");
-
-        } else {
-            System.out.println("Your exploration has ended.");
+    // Original console exploration flow.
+    public void explore(Biome biome) {
+        if (scanner == null) throw new IllegalStateException("Console exploration requires a Scanner.");
+        ExplorationEvent event = exploreForGui(biome);
+        System.out.println(event.getMessage());
+        if (event.getType() == ExplorationEvent.Type.ENCOUNTER) {
+            Combat combat = new Combat(player, event.getEnemy(), scanner);
+            CombatResult result = combat.start();
+            if (result == CombatResult.VICTORY) {
+                Item drop = generateEnemyDrop(event.getEnemy());
+                if (drop != null) {
+                    awardChestItem(drop);
+                    System.out.println("Enemy dropped " + drop.getName() + "!");
+                } else System.out.println("The enemy dropped no items.");
+            }
+        } else if (event.getType() == ExplorationEvent.Type.TREASURE) {
+            lootGenerator.openChest(player, scanner);
         }
     }
 }
