@@ -1,179 +1,71 @@
-
 import java.util.Random;
 import java.util.Scanner;
 
 public class LootGenerator {
-
     private final Random random = new Random();
 
     private Rarity generateRarity(int level) {
         int roll = random.nextInt(100);
-
-        if (level >= 10 && roll < 3) {
-            return Rarity.LEGENDARY;
-        }
-
-        if (level >= 6 && roll < 15) {
-            return Rarity.RARE;
-        }
-
-        if (level >= 3 && roll < 40) {
-            return Rarity.UNCOMMON;
-        }
-
+        if (level >= 10 && roll < 3) return Rarity.LEGENDARY;
+        if (level >= 6 && roll < 15) return Rarity.RARE;
+        if (level >= 3 && roll < 40) return Rarity.UNCOMMON;
         return Rarity.COMMON;
     }
 
     public Item generateItem(int level, Character player) {
         int roll = random.nextInt(100);
-
-        // 40% weapon, 30% armor, 30% potion
         if (roll < 40) {
-            WeaponType type;
-            String name;
-
-            if (player instanceof Warrior) {
-                type = WeaponType.SWORD;
-                name = "Sword";
-            } else if (player instanceof Mage) {
-                type = WeaponType.STAFF;
-                name = "Staff";
-            } else {
-                type = WeaponType.BOW;
-                name = "Bow";
-            }
-
-            return new Weapon(
-                name,
-                "A weapon discovered during exploration.",
-                type,
-                generateRarity(level)
-            );
+            WeaponType type = player instanceof Warrior ? WeaponType.SWORD
+                    : player instanceof Mage ? WeaponType.STAFF : WeaponType.BOW;
+            String name = player instanceof Warrior ? "Sword"
+                    : player instanceof Mage ? "Staff" : "Bow";
+            return new Weapon(name, "A weapon discovered during exploration.",
+                    type, generateRarity(level));
         }
-
-        if (roll < 70) {
-            return new Armor(
-                "Armor",
-                "Protective equipment discovered during exploration.",
-                generateRarity(level)
-            );
-        }
-
-        if (player instanceof Mage && random.nextBoolean()) {
-            return new Potion(
-                "Mana Potion",
-                "Restores 40 mana.",
-                PotionType.MANA,
-                40
-            );
-        }
-
-        return new Potion(
-            "Health Potion",
-            "Restores 50 health.",
-            PotionType.HEALTH,
-            50
-        );
+        if (roll < 70)
+            return new Armor("Armor", "Protective equipment.", generateRarity(level));
+        if (player instanceof Mage && random.nextBoolean())
+            return new Potion("Mana Potion", "Restores 40 mana.", PotionType.MANA, 40);
+        return new Potion("Health Potion", "Restores 50 health.", PotionType.HEALTH, 50);
     }
 
-    private void displayItem(Item item) {
-        if (item instanceof Weapon) {
-            Weapon weapon = (Weapon) item;
-            System.out.println(weapon.getRarity() + " "
-                    + weapon.getName() + " (+"
-                    + weapon.getDamageBonus() + " damage)");
-
-        } else if (item instanceof Armor) {
-            Armor armor = (Armor) item;
-            System.out.println(armor.getRarity() + " "
-                    + armor.getName() + " (+"
-                    + armor.getDefenseBonus() + " defense)");
-
-        } else if (item instanceof Potion) {
-            Potion potion = (Potion) item;
-            System.out.println(potion.getName() + " (+"
-                    + potion.getRestoreAmount() + " "
-                    + potion.getType() + ")");
-        }
+    public void addToInventory(Item item, Character player) {
+        if (item instanceof Weapon) player.getInventory().addWeapon((Weapon)item);
+        else if (item instanceof Armor) player.getInventory().addArmor((Armor)item);
+        else if (item instanceof Potion) player.getInventory().addPotion((Potion)item);
     }
 
-    private void addToInventory(Item item, Character player) {
-        Inventory inventory = player.getInventory();
-
-        if (item instanceof Weapon) {
-            inventory.addWeapon((Weapon) item);
-        } else if (item instanceof Armor) {
-            inventory.addArmor((Armor) item);
-        } else if (item instanceof Potion) {
-            inventory.addPotion((Potion) item);
-        }
+    /** Returns zero, one, or two chest rewards according to the existing probabilities. */
+    public Item[] generateChestItems(Character player) {
+        int roll = random.nextInt(100);
+        if (roll < 20) return new Item[0];
+        Item first = generateItem(player.getLevel(), player);
+        if (roll < 50) return new Item[]{first};
+        return new Item[]{first, generateItem(player.getLevel(), player)};
     }
 
-    private void offerItem(Item item, Character player) {
-        System.out.println("\nYou received:");
-        displayItem(item);
-        addToInventory(item, player);
+    /** Returns an enemy drop, or null when the enemy drops nothing. */
+    public Item generateEnemyDrop(Enemy enemy, Character player) {
+        if (random.nextInt(100) >= 40) return null;
+        return generateItem(enemy.getLevel(), player);
     }
 
     public void openChest(Character player, Scanner scanner) {
-        System.out.println("\nYou discovered a treasure chest!");
-
-        int roll = random.nextInt(100);
-
-        if (roll < 20) {
+        System.out.println("\\nYou discovered a treasure chest!");
+        Item[] items = generateChestItems(player);
+        if (items.length == 0) {
             System.out.println("The chest is empty!");
-            return;
+        } else if (items.length == 1) {
+            addToInventory(items[0], player);
+            System.out.println("You received " + items[0].getName() + "!");
+        } else {
+            System.out.println("1. " + items[0].getName());
+            System.out.println("2. " + items[1].getName());
+            System.out.print("Choose an item: ");
+            try {
+                int choice = Integer.parseInt(scanner.nextLine().trim()) - 1;
+                if (choice >= 0 && choice < 2) addToInventory(items[choice], player);
+            } catch (NumberFormatException ignored) { }
         }
-
-        Item first = generateItem(player.getLevel(), player);
-
-        if (roll < 50) {
-            offerItem(first, player);
-            return;
-        }
-
-        Item second = generateItem(player.getLevel(), player);
-
-        System.out.println("\nChoose one item:");
-        System.out.print("1. ");
-        displayItem(first);
-        System.out.print("2. ");
-        displayItem(second);
-        System.out.println("3. Leave both items");
-
-        while (true) {
-            System.out.print("Your choice: ");
-            String choice = scanner.nextLine().trim();
-
-            switch (choice) {
-                case "1":
-                    offerItem(first, player);
-                    return;
-
-                case "2":
-                    offerItem(second, player);
-                    return;
-
-                case "3":
-                    System.out.println("You leave the treasure behind.");
-                    return;
-
-                default:
-                    System.out.println("Please choose 1, 2, or 3.");
-            }
-        }
-    }
-
-    public void generateEnemyDrop(Enemy enemy, Character player) {
-        // 40% chance to drop an item
-        if (random.nextInt(100) >= 40) {
-            System.out.println("The enemy dropped no items.");
-            return;
-        }
-
-        Item item = generateItem(enemy.getLevel(), player);
-
-        System.out.println("\nThe enemy dropped an item!");
-        offerItem(item, player);
     }
 }
