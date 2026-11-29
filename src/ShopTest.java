@@ -46,8 +46,9 @@ public class ShopTest {
         if (exclusiveWeapon != null) {
             System.out.println("Weapon: " + exclusiveWeapon.getName());
             System.out.println("Type: " + exclusiveWeapon.getType());
-            System.out.println("Price: " +
-                    shop.getPrice(exclusiveWeapon) + " gold");
+            System.out.println(
+                    "Price: " + shop.getPrice(exclusiveWeapon) + " gold"
+            );
         }
 
         // 4. Test a successful purchase.
@@ -59,18 +60,21 @@ public class ShopTest {
 
         System.out.println("Purchase successful: " + purchased);
         System.out.println("Gold remaining: " + player.getGold());
-        System.out.println("Potions owned: " +
-                player.getInventory().getPotions().size());
+        System.out.println(
+                "Potions owned: "
+                + player.getInventory().getPotions().size()
+        );
 
         // 5. Test unlimited duplicate potions.
         System.out.println("\n--- Duplicate Potion Test ---");
 
         boolean purchasedAgain = shop.purchase(healthPotion);
 
-        System.out.println("Second purchase successful: " +
-                purchasedAgain);
-        System.out.println("Potions owned: " +
-                player.getInventory().getPotions().size());
+        System.out.println("Second purchase successful: " + purchasedAgain);
+        System.out.println(
+                "Potions owned: "
+                + player.getInventory().getPotions().size()
+        );
 
         // 6. Test insufficient gold.
         System.out.println("\n--- Insufficient Gold Test ---");
@@ -80,17 +84,14 @@ public class ShopTest {
 
         Shop poorShop = new Shop(poorPlayer);
 
-        Item poorHealthPotion =
-                poorShop.getPermanentStock().get(0);
+        Item poorHealthPotion = poorShop.getPermanentStock().get(0);
 
-        boolean poorPurchase =
-                poorShop.purchase(poorHealthPotion);
+        boolean poorPurchase = poorShop.purchase(poorHealthPotion);
 
         System.out.println("Purchase successful: " + poorPurchase);
-        System.out.println("Gold remaining: " +
-                poorPlayer.getGold());
+        System.out.println("Gold remaining: " + poorPlayer.getGold());
 
-        // 7. Test weapon compatibility.
+        // 7. Test weapon compatibility in Inventory.
         System.out.println("\n--- Weapon Compatibility Test ---");
 
         Weapon staff = new Weapon(
@@ -100,21 +101,23 @@ public class ShopTest {
                 Rarity.COMMON
         );
 
-        // Add the test staff to the shop's exclusive stock
-        // temporarily so we can test the compatibility check.
-        // This test requires a stock-access method or a test-only
-        // stock setup. See the explanation below.
+        player.getInventory().addWeapon(staff);
 
-        System.out.println("Warrior weapon type: SWORD");
-        System.out.println("Test staff weapon type: " +
-                staff.getType());
-        System.out.println("A Warrior should not be able to buy a staff.");
+        boolean equippedStaff = player.getInventory().equipWeapon(
+                player.getInventory().getWeapons().size() - 1,
+                player
+        );
+
+        System.out.println("Warrior can equip a staff: " + equippedStaff);
+        System.out.println("Expected result: false");
 
         // 8. Test stock rotation.
         System.out.println("\n--- Stock Rotation Test ---");
 
-        System.out.println("Explorations until refresh: " +
-                shop.getExplorationsUntilRefresh());
+        System.out.println(
+                "Explorations until refresh: "
+                + shop.getExplorationsUntilRefresh()
+        );
 
         for (int i = 1; i <= 10; i++) {
             boolean refreshed = shop.recordExploration();
