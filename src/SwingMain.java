@@ -20,6 +20,7 @@ class GameFrame extends JFrame {
     private Exploration exploration;
     private Combat combat;
     private Enemy currentEnemy;
+    private Shop shop;
 
     private JLabel statsLabel = new JLabel();
     private JTextArea logArea = new JTextArea();
@@ -107,6 +108,7 @@ class GameFrame extends JFrame {
             }
 
             controller = new GameController(player);
+            shop = new Shop(player);
 
             new Game(player, null).giveStartingItems();
             exploration = new Exploration(player, null);
@@ -202,6 +204,11 @@ class GameFrame extends JFrame {
         if (choice == null || "Cancel".equals(choice)) return;
         Biome biome = Biome.valueOf(choice.toUpperCase());
         ExplorationEvent event = exploration.exploreForGui(biome);
+
+        if(shop.recordExploration()){
+            JOptionPane.showMessageDialog(this, "The shop has refreshed its stock!");
+        }
+
         if (event.getType() == ExplorationEvent.Type.ENCOUNTER) {
             startCombat(event.getEnemy(), event.getMessage());
         } else if (event.getType() == ExplorationEvent.Type.TREASURE) {

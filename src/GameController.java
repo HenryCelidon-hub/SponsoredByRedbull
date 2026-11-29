@@ -6,7 +6,7 @@ public class GameController {
 
     public GameController(Character player) {
         this.player = player;
-        this.shop = new Shop();
+        this.shop = new Shop(player);
         this.state = GameState.ACTIVE;
     }
 
@@ -101,7 +101,7 @@ public class GameController {
             return false;
         }
 
-        return shop.purchase(item, player);
+        return shop.purchase(item);
     }
 
     /**

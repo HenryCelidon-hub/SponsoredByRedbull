@@ -1,3 +1,4 @@
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -5,11 +6,25 @@ import java.util.Random;
 
 public class Shop {
 
+    private static final int EXPLORATIONS_PER_ROTATION = 10;
+
     private final List<Item> permanentStock;
     private final List<Item> exclusiveStock;
     private final Random random = new Random();
 
-    public Shop() {
+    private final Character player;
+
+    private int explorationsSinceRefresh;
+
+    public Shop(Character player) {
+        if (player == null) {
+            throw new IllegalArgumentException(
+                    "Shop requires a valid player."
+            );
+        }
+
+        this.player = player;
+
         permanentStock = new ArrayList<>();
         exclusiveStock = new ArrayList<>();
 
@@ -17,6 +32,9 @@ public class Shop {
         refreshExclusiveStock();
     }
 
+    /**
+     * Creates items that are always available.
+     */
     private void createPermanentStock() {
 
         permanentStock.add(new Potion(
@@ -35,39 +53,72 @@ public class Shop {
     }
 
     /**
-     * Replaces the rotating exclusive items.
+     * Returns permanent stock available to this character.
+     * Mana Potions are only available to Mages.
      */
-    public void refreshExclusiveStock() {
-
-        exclusiveStock.clear();
-
-        // The exclusive weapon is selected from the player's class
-        // when the shop is opened through getExclusiveWeapon().
-        exclusiveStock.add(new Armor(
-                "Reinforced Armor",
-                "Strong exclusive armor.",
-                Rarity.RARE
-        ));
-
-        exclusiveStock.add(new Armor(
-                "Legendary Armor",
-                "Extremely powerful armor.",
-                Rarity.LEGENDARY
-        ));
-    }
-
     public List<Item> getPermanentStock() {
-        return Collections.unmodifiableList(permanentStock);
+
+        List<Item> availableItems = new ArrayList<>();
+
+        for (Item item : permanentStock) {
+
+            if (item instanceof Potion) {
+                Potion potion = (Potion) item;
+
+                if (potion.getType() == PotionType.MANA
+                        && !(player instanceof Mage)) {
+                    continue;
+                }
+            }
+
+            availableItems.add(item);
+        }
+
+        return Collections.unmodifiableList(availableItems);
     }
 
+    /**
+     * Returns the current exclusive stock.
+     */
     public List<Item> getExclusiveStock() {
         return Collections.unmodifiableList(exclusiveStock);
     }
 
     /**
-     * Creates a weapon that matches the player's character class.
+     * Generates a new selection of exclusive items.
      */
-    public Weapon getExclusiveWeapon(Character player) {
+    public void refreshExclusiveStock() {
+
+        exclusiveStock.clear();
+
+        // Always include a weapon matching the player's class.
+        exclusiveStock.add(createExclusiveWeapon());
+
+        // Randomly select two different armor rarities.
+        List<Rarity> armorRarities = new ArrayList<>();
+
+        armorRarities.add(Rarity.UNCOMMON);
+        armorRarities.add(Rarity.RARE);
+        armorRarities.add(Rarity.LEGENDARY);
+
+        Collections.shuffle(armorRarities, random);
+
+        exclusiveStock.add(
+                createExclusiveArmor(armorRarities.get(0))
+        );
+
+        exclusiveStock.add(
+                createExclusiveArmor(armorRarities.get(1))
+        );
+
+        // Reset the exploration counter.
+        explorationsSinceRefresh = 0;
+    }
+
+    /**
+     * Creates an exclusive weapon matching the player's class.
+     */
+    private Weapon createExclusiveWeapon() {
 
         WeaponType type;
         String name;
@@ -85,9 +136,70 @@ public class Shop {
 
         return new Weapon(
                 name,
-                "A powerful exclusive weapon.",
+                "A powerful weapon available only in the exclusive shop.",
                 type,
                 Rarity.LEGENDARY
+        );
+    }
+
+    /**
+     * Creates exclusive armor with the specified rarity.
+     */
+    private Armor createExclusiveArmor(Rarity rarity) {
+
+        String name;
+
+        switch (rarity) {
+            case UNCOMMON:
+                name = "Reinforced Armor";
+                break;
+
+            case RARE:
+                name = "Knight's Armor";
+                break;
+
+            case LEGENDARY:
+                name = "Legendary Armor";
+                break;
+
+            default:
+                name = "Basic Armor";
+        }
+
+        return new Armor(
+                name,
+                "Exclusive armor with " + rarity + " quality.",
+                rarity
+        );
+    }
+
+    /**
+     * Records one completed exploration.
+     *
+     * Refreshes exclusive stock after 10 explorations.
+     *
+     * @return true if the stock was refreshed.
+     */
+    public boolean recordExploration() {
+
+        explorationsSinceRefresh++;
+
+        if (explorationsSinceRefresh >= EXPLORATIONS_PER_ROTATION) {
+            refreshExclusiveStock();
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns how many explorations remain before stock refreshes.
+     */
+    public int getExplorationsUntilRefresh() {
+
+        return Math.max(
+                0,
+                EXPLORATIONS_PER_ROTATION - explorationsSinceRefresh
         );
     }
 
@@ -103,17 +215,23 @@ public class Shop {
                 return 100;
             }
 
-            return 125;
+            if (potion.getType() == PotionType.MANA) {
+                return 125;
+            }
         }
 
         if (item instanceof Weapon) {
             Rarity rarity = ((Weapon) item).getRarity();
 
             switch (rarity) {
-                case COMMON: return 250;
-                case UNCOMMON: return 750;
-                case RARE: return 2500;
-                case LEGENDARY: return 10000;
+                case COMMON:
+                    return 250;
+                case UNCOMMON:
+                    return 750;
+                case RARE:
+                    return 2500;
+                case LEGENDARY:
+                    return 10000;
             }
         }
 
@@ -121,10 +239,14 @@ public class Shop {
             Rarity rarity = ((Armor) item).getRarity();
 
             switch (rarity) {
-                case COMMON: return 200;
-                case UNCOMMON: return 600;
-                case RARE: return 2000;
-                case LEGENDARY: return 8000;
+                case COMMON:
+                    return 200;
+                case UNCOMMON:
+                    return 600;
+                case RARE:
+                    return 2000;
+                case LEGENDARY:
+                    return 8000;
             }
         }
 
@@ -132,22 +254,48 @@ public class Shop {
     }
 
     /**
-     * Attempts to purchase an item.
+     * Checks whether the exact item object is currently in stock.
      */
-    public boolean purchase(Item item, Character player) {
+    private boolean isInStock(Item item) {
 
-        if (item == null) {
+        for (Item stockItem : permanentStock) {
+            if (stockItem == item) {
+                return true;
+            }
+        }
+
+        for (Item stockItem : exclusiveStock) {
+            if (stockItem == item) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Attempts to purchase an item for this shop's character.
+     *
+     * @return true if the purchase succeeds.
+     */
+    public boolean purchase(Item item) {
+
+        if (item == null || !isInStock(item)) {
             return false;
         }
 
         Inventory inventory = player.getInventory();
 
-        if (inventory.containsDuplicate(item)) {
+        // Weapons and armor cannot be purchased twice.
+        // Potions can be purchased in unlimited quantities.
+        if ((item instanceof Weapon || item instanceof Armor)
+                && inventory.containsDuplicate(item)) {
             return false;
         }
 
-        // Check class compatibility before charging the player.
+        // Check weapon compatibility before charging the player.
         if (item instanceof Weapon) {
+
             Weapon weapon = (Weapon) item;
 
             if (player instanceof Warrior
@@ -166,19 +314,38 @@ public class Shop {
             }
         }
 
+        // Only Mages can purchase Mana Potions.
+        if (item instanceof Potion) {
+
+            Potion potion = (Potion) item;
+
+            if (potion.getType() == PotionType.MANA
+                    && !(player instanceof Mage)) {
+                return false;
+            }
+        }
+
         int price = getPrice(item);
 
+        // Do not complete the purchase if the player cannot afford it.
         if (price <= 0 || !player.spendGold(price)) {
             return false;
         }
 
+        // Add the purchased item to the player's inventory.
         if (item instanceof Weapon) {
             inventory.addWeapon((Weapon) item);
+
         } else if (item instanceof Armor) {
             inventory.addArmor((Armor) item);
+
         } else if (item instanceof Potion) {
             inventory.addPotion((Potion) item);
         }
+
+        // Exclusive items disappear after purchase.
+        // Permanent items remain available.
+        exclusiveStock.remove(item);
 
         return true;
     }
