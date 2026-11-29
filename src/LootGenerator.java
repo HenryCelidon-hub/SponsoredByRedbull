@@ -29,10 +29,76 @@ public class LootGenerator {
         return new Potion("Health Potion", "Restores 50 health.", PotionType.HEALTH, 50);
     }
 
-    public void addToInventory(Item item, Character player) {
-        if (item instanceof Weapon) player.getInventory().addWeapon((Weapon)item);
-        else if (item instanceof Armor) player.getInventory().addArmor((Armor)item);
-        else if (item instanceof Potion) player.getInventory().addPotion((Potion)item);
+    /**
+ * Adds an item to inventory.
+ * Duplicate items are automatically converted into gold.
+ *
+ * @return the amount of gold earned from the item
+ */
+    public int addToInventory(Item item, Character player) {
+        Inventory inventory = player.getInventory();
+
+        // Potions can be collected without limits.
+        if (item instanceof Potion) {
+            inventory.addPotion((Potion) item);
+            return 0;
+        }
+
+        // Only weapons and armor are converted into gold when duplicated.
+        if (inventory.containsDuplicate(item)) {
+            int goldEarned = getSellValue(item);
+            player.addGold(goldEarned);
+            return goldEarned;
+        }
+
+        if (item instanceof Weapon) {
+            inventory.addWeapon((Weapon) item);
+        } else if (item instanceof Armor) {
+            inventory.addArmor((Armor) item);
+        }
+
+        return 0;
+    }
+
+    /**
+     * Calculates how much gold an item is worth when sold
+     * or automatically converted as a duplicate.
+     */
+    public int getSellValue(Item item) {
+
+        if (item instanceof Weapon) {
+            return getRaritySellValue(((Weapon) item).getRarity());
+        }
+
+        if (item instanceof Armor) {
+            return getRaritySellValue(((Armor) item).getRarity());
+        }
+
+        if (item instanceof Potion) {
+            return 2;
+        }
+
+        return 0;
+    }
+
+    private int getRaritySellValue(Rarity rarity) {
+
+        switch (rarity) {
+            case COMMON:
+                return 3;
+
+            case UNCOMMON:
+                return 15;
+
+            case RARE:
+                return 75;
+
+            case LEGENDARY:
+                return 300;
+
+            default:
+                return 0;
+        }
     }
 
     /** Returns zero, one, or two chest rewards according to the existing probabilities. */

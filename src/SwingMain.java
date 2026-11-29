@@ -16,6 +16,7 @@ class GameFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private Character player;
+    private GameController controller;
     private Exploration exploration;
     private Combat combat;
     private Enemy currentEnemy;
@@ -104,6 +105,9 @@ class GameFrame extends JFrame {
                 case 1: player = new Mage(name); break;
                 default: player = new Archer(name);
             }
+
+            controller = new GameController(player);
+
             new Game(player, null).giveStartingItems();
             exploration = new Exploration(player, null);
             refreshStats();
@@ -156,6 +160,7 @@ class GameFrame extends JFrame {
                 + player.getClass().getSimpleName() + "</h2>"
                 + "Level: " + player.getLevel() + "<br>"
                 + "Experience: " + player.getExperience() + "/" + (player.getLevel() * 100) + "<br>"
+                + "Gold: " + player.getGold() + "<br>"
                 + "Health: " + player.getHealth() + "/" + player.getMaxHealth() + "<br>"
                 + "Stamina: " + player.getStamina() + "/" + player.getMaxStamina() + "<br>"
                 + "Stamina regeneration: " + player.getStaminaRegen() + "<br>"
@@ -200,28 +205,45 @@ class GameFrame extends JFrame {
         if (event.getType() == ExplorationEvent.Type.ENCOUNTER) {
             startCombat(event.getEnemy(), event.getMessage());
         } else if (event.getType() == ExplorationEvent.Type.TREASURE) {
-            handleChest(event.getItems());
+            handleChest(event.getItems(), event.getMessage());
         } else {
             JOptionPane.showMessageDialog(this, event.getMessage());
         }
         refreshStats();
     }
 
-    private void handleChest(Item[] items) {
+    private void handleChest(Item[] items, String message) {
+        JOptionPane.showMessageDialog(this, message);
         if (items.length == 0) {
-            JOptionPane.showMessageDialog(this, "You discovered a treasure chest, but it was empty.");
-        } else if (items.length == 1) {
-            exploration.awardChestItem(items[0]);
-            JOptionPane.showMessageDialog(this, "You found: " + describeItem(items[0]));
-        } else {
+            JOptionPane.showMessageDialog(this, "The chest contained no items.");
+        } 
+        else if (items.length == 1) {
+            int goldEarned = exploration.awardChestItem(items[0]);
+            
+            if(goldEarned > 0) {
+                JOptionPane.showMessageDialog(this, "You already own this item!\n " + "It was converted into " + goldEarned + " gold!");
+            } 
+            
+            else {
+                JOptionPane.showMessageDialog(this, "You found: " + describeItem(items[0]));
+            }
+        } 
+        else {
             String[] options = {describeItem(items[0]), describeItem(items[1]), "Leave both"};
             int selected = JOptionPane.showOptionDialog(this,
                     "The chest contains two items. Choose one:",
                     "Treasure Chest", JOptionPane.DEFAULT_OPTION,
                     JOptionPane.INFORMATION_MESSAGE, null, options, options[0]);
             if (selected == 0 || selected == 1) {
-                exploration.awardChestItem(items[selected]);
-                JOptionPane.showMessageDialog(this, "Added to inventory: " + options[selected]);
+                int goldEarned = exploration.awardChestItem(items[selected]);
+                
+                if(goldEarned > 0) {
+                    JOptionPane.showMessageDialog(this, "You already own this item!\n " + "It was converted into " + goldEarned + " gold!");
+                } 
+                
+                else {
+                    JOptionPane.showMessageDialog(this, "You found: " + describeItem(items[selected]) + "\n It's been added to your inventory.");
+                }
             }
         }
     }
@@ -348,14 +370,24 @@ class GameFrame extends JFrame {
         if (combat.getResult() == CombatResult.VICTORY) {
             Item drop = exploration.generateEnemyDrop(currentEnemy);
             if (drop != null) {
-                exploration.awardChestItem(drop);
-                logArea.append("\nEnemy dropped: " + describeItem(drop));
+                int goldEarned = exploration.awardChestItem(drop);
+                
+                if(goldEarned > 0) {
+                    logArea.append("\nDuplicate drop converted into " + goldEarned + " gold!");
+                } 
+                
+                else {
+                    logArea.append("\nThe enemy dropped: " + describeItem(drop) + "\nIt's been added to your inventory.");
+                }
             } else logArea.append("\nThe enemy dropped no items.");
         } else if (combat.getResult() == CombatResult.FLED) {
             logArea.append("\nYou escaped without receiving rewards.");
         }
         updateCombatDisplay();
         refreshStats();
+        if(player.getHealth() <= 0) {
+            showGameOver();
+        }
     }
 
     private void showInventory() {
@@ -415,4 +447,32 @@ class GameFrame extends JFrame {
         if (index >= 0 && !player.getInventory().usePotion(index, player))
             JOptionPane.showMessageDialog(this, "That potion cannot be used right now.");
     }
+
+    private void showGameOver() {
+
+        controller.checkGameOver();
+
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                player.getName() + " has fallen.\n\n"
+                + "Level reached: " + player.getLevel() + "\n"
+                + "Gold collected: " + player.getGold() + "\n\n"
+                + "Would you like to create a new character?",
+                "GAME OVER",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (choice == JOptionPane.YES_OPTION) {
+            player = null;
+            exploration = null;
+            combat = null;
+            currentEnemy = null;
+
+            cards.show(root, "create");
+        } else {
+            dispose();
+        }
+    }
+
 }

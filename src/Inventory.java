@@ -161,4 +161,87 @@ public class Inventory {
                     + p.getType() + ")");
         }
     }
+
+    // Checks whether an item with the same characteristics is already owned.
+    public boolean containsDuplicate(Item item) {
+
+        if (item instanceof Weapon) {
+            Weapon newWeapon = (Weapon) item;
+
+            for (Weapon weapon : weapons) {
+                if (weapon.getName().equals(newWeapon.getName())
+                        && weapon.getType() == newWeapon.getType()
+                        && weapon.getRarity() == newWeapon.getRarity()) {
+                    return true;
+                }
+            }
+        }
+
+        if (item instanceof Armor) {
+            Armor newArmor = (Armor) item;
+
+            for (Armor piece : armor) {
+                if (piece.getName().equals(newArmor.getName())
+                        && piece.getRarity() == newArmor.getRarity()) {
+                    return true;
+                }
+            }
+        }
+
+        if (item instanceof Potion) {
+            Potion newPotion = (Potion) item;
+
+            for (Potion potion : potions) {
+                if (potion.getName().equals(newPotion.getName())
+                        && potion.getType() == newPotion.getType()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Removes a weapon, unless it is currently equipped.
+    public boolean removeWeapon(int index) {
+        if (index < 0 || index >= weapons.size()) {
+            return false;
+        }
+
+        Weapon weapon = weapons.get(index);
+
+        if (weapon == equippedWeapon) {
+            return false;
+        }
+
+        weapons.remove(index);
+        return true;
+    }
+
+    // Removes armor, unless it is currently equipped.
+    public boolean removeArmor(int index) {
+        if (index < 0 || index >= armor.size()) {
+            return false;
+        }
+
+        Armor piece = armor.get(index);
+
+        if (piece == equippedArmor) {
+            return false;
+        }
+
+        armor.remove(index);
+        return true;
+    }
+
+    // Removes a potion from inventory.
+    public boolean removePotion(int index) {
+        if (index < 0 || index >= potions.size()) {
+            return false;
+        }
+
+        potions.remove(index);
+        return true;
+    }
+
 }

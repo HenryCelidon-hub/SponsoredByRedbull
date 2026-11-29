@@ -29,14 +29,16 @@ public class Exploration {
             return new ExplorationEvent(ExplorationEvent.Type.ENCOUNTER, enemy, null,
                     "A level " + level + " " + name + " appears!");
         }
-        if (roll < biome.getEnemyChance() + biome.getTreasureChance())
+        if (roll < biome.getEnemyChance() + biome.getTreasureChance()){
+            awardChestGold();
             return new ExplorationEvent(ExplorationEvent.Type.TREASURE, null,
-                    lootGenerator.generateChestItems(player), "You discovered a treasure chest!");
+                    lootGenerator.generateChestItems(player), "You discovered a treasure chest with " + awardChestGold() + " gold!");
+        }
         return new ExplorationEvent(ExplorationEvent.Type.NOTHING, null, null,
                 "You explored the " + biome + " but found nothing.");
     }
 
-    public void awardChestItem(Item item) { lootGenerator.addToInventory(item, player); }
+    public int awardChestItem(Item item) { return lootGenerator.addToInventory(item, player); }
     public Item generateEnemyDrop(Enemy enemy) {
         return lootGenerator.generateEnemyDrop(enemy, player);
     }
@@ -59,5 +61,11 @@ public class Exploration {
         } else if (event.getType() == ExplorationEvent.Type.TREASURE) {
             lootGenerator.openChest(player, scanner);
         }
+    }
+
+    public int awardChestGold(){
+        int goldReward = 25 + (player.getLevel() * 25);
+        player.addGold(goldReward);
+        return goldReward;
     }
 }
