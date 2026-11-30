@@ -96,9 +96,14 @@ public class Combat {
             result = CombatResult.VICTORY;
             int xp = enemy.getExperienceReward();
             player.gainExperience(xp);
+
+            int goldReward = 10 + (enemy.getLevel() * 5);
+            player.addGold(goldReward);
+
             log.append("You defeated the level ").append(enemy.getLevel())
                .append(" ").append(enemy.getName()).append("!\n")
-               .append("You gained ").append(xp).append(" XP.");
+               .append("You gained ").append(xp).append(" XP.")
+               .append(" You found ").append(goldReward).append(" gold!");
             return log.toString();
         }
 

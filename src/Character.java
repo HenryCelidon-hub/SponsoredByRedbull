@@ -6,6 +6,7 @@ public abstract class Character {
     private int level;
     private int experience;
     private Inventory inventory;
+    private int gold;
 
     // Health
     private int health;
@@ -28,6 +29,7 @@ public abstract class Character {
         this.name = name;
         this.level = 1;
         this.experience = 0;
+        this.gold = 0;
 
         this.maxHealth = startingHealth;
         this.health = startingHealth;
@@ -194,6 +196,7 @@ public abstract class Character {
         System.out.println("Strength: " + strength);
         System.out.println("Agility: " + agility);
         System.out.println("Attribute Points: " + attributePoints);
+        System.out.println("Gold: " + gold);
     }
     
     // Method to calculate stamina regeneration based on agility
@@ -226,7 +229,30 @@ public abstract class Character {
 
     // Abstract method for special ability, to be implemented by subclasses
     public abstract int useSpecialAbility();
+
+
+    // Returns the character's current gold.
+    public int getGold() {
+        return gold;
+    }
+
+
+    // Adds gold. Negative rewards are ignored.
+        public void addGold(int amount) {
+        if (amount > 0) {
+            gold += amount;
+        }
+    }
+
+    // Attempts to spend gold.
+    // Returns false if the character cannot afford the purchase.
+    public boolean spendGold(int amount) {
+        if (amount <= 0 || gold < amount) {
+            return false;
+        }
+
+        gold -= amount;
+        return true;
+    }
+
 }
-
-
-
