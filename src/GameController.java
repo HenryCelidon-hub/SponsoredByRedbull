@@ -127,22 +127,6 @@ public class GameController {
     }
 
     /**
-     * Awards gold for discovering a treasure chest.
-     */
-    public int awardTreasureGold() {
-
-        if (!canContinue()) {
-            return 0;
-        }
-
-        int amount = 10 + (player.getLevel() * 5);
-
-        player.addGold(amount);
-
-        return amount;
-    }
-
-    /**
      * Adds an item to the player's inventory.
      *
      * @return gold earned if the item was a duplicate

@@ -430,11 +430,11 @@ class GameFrame extends JFrame {
 
         } else if (event.getType() == ExplorationEvent.Type.TREASURE) {
 
-            int goldFound = controller.awardTreasureGold();
-
+            // exploreForGui() already awards the chest gold and includes
+            // the exact amount in the event message. Do not award it again.
             JOptionPane.showMessageDialog(
                     this,
-                    "You found " + goldFound + " gold in the chest!"
+                    event.getMessage()
             );
 
             handleChest(event.getItems());
@@ -607,7 +607,7 @@ class GameFrame extends JFrame {
         center.add(new JScrollPane(logArea), BorderLayout.CENTER);
 
         JPanel actions = new JPanel(
-                new GridLayout(2, 3, 8, 8)
+                new GridLayout(0, 3, 8, 8)
         );
 
         actions.setBackground(background);
@@ -617,8 +617,6 @@ class GameFrame extends JFrame {
         potionButton = button("Use Potion");
         restButton = button("Rest (+25 SP)");
         fleeButton = button("Flee (20 SP)");
-
-        JButton back = button("Return to Camp");
 
         attackButton.addActionListener(
                 e -> combatAction("ATTACK")
@@ -640,17 +638,11 @@ class GameFrame extends JFrame {
                 e -> combatAction("FLEE")
         );
 
-        back.addActionListener(e -> {
-            refreshStats();
-            cards.show(root, "main");
-        });
-
         actions.add(attackButton);
         actions.add(specialButton);
         actions.add(potionButton);
         actions.add(restButton);
         actions.add(fleeButton);
-        actions.add(back);
 
         center.add(actions, BorderLayout.SOUTH);
 
