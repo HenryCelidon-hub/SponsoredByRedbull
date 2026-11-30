@@ -1,22 +1,27 @@
 
+/**
+ * Coordinates game rules so the Swing interface
+ * does not directly manage game economy logic.
+ */
 public class GameController {
 
     private Character player;
-    private Shop shop;
-    private GameState state;
+    private Exploration exploration;
+
+    private final Shop shop = new Shop();
+
+    private GameState state = GameState.ACTIVE;
 
     public GameController(Character player) {
-        if (player == null) {
-            throw new IllegalArgumentException("Player cannot be null.");
-        }
-
-        this.player = player;
-        this.shop = new Shop(player);
-        this.state = GameState.ACTIVE;
+        startNewCharacter(player);
     }
 
     public Character getPlayer() {
         return player;
+    }
+
+    public Exploration getExploration() {
+        return exploration;
     }
 
     public Shop getShop() {
@@ -27,94 +32,127 @@ public class GameController {
         return state;
     }
 
-    public boolean isGameOver() {
-        return state == GameState.GAME_OVER;
+    /**
+     * Starts a new character and resets the game state.
+     */
+    public void startNewCharacter(Character newPlayer) {
+
+        if (newPlayer == null) {
+            throw new IllegalArgumentException(
+                    "Character cannot be null."
+            );
+        }
+
+        player = newPlayer;
+
+        new Game(player, null).giveStartingItems();
+
+        exploration = new Exploration(player, null);
+
+        // A new character receives fresh exclusive shop stock.
+        shop.refreshRotatingStock();
+
+        state = GameState.ACTIVE;
     }
 
-    /** Checks whether the character has died. */
-    public void checkGameOver() {
-        if (player.getHealth() <= 0) {
+    /**
+     * Checks whether the player can continue playing.
+     */
+    public boolean canContinue() {
+        return state == GameState.ACTIVE
+                && player.getHealth() > 0;
+    }
+
+    /**
+     * Checks whether the character has been defeated.
+     */
+    public void checkForDefeat() {
+
+        if (player != null && player.getHealth() <= 0) {
             state = GameState.GAME_OVER;
         }
     }
 
     /**
-     * Sells an unequipped weapon or armor item from the inventory.
+     * Sells unequipped weapons or armor.
      * Potions cannot be sold.
-     *
-     * @param category "WEAPON" or "ARMOR"
-     * @param index zero-based index in the selected inventory list
-     * @return gold earned, or -1 if the sale cannot be completed
      */
-    public int sellItem(String category, int index) {
-        if (isGameOver() || category == null) {
-            return -1;
-        }
+    public boolean sell(Item item) {
 
-        Inventory inventory = player.getInventory();
-        Item item;
-        boolean removed;
+        if (!canContinue()
+                || (!(item instanceof Weapon)
+                && !(item instanceof Armor))) {
 
-        switch (category.trim().toUpperCase()) {
-            case "WEAPON":
-                if (index < 0 || index >= inventory.getWeapons().size()) {
-                    return -1;
-                }
-                item = inventory.getWeapons().get(index);
-                removed = inventory.removeWeapon(index);
-                break;
-
-            case "ARMOR":
-                if (index < 0 || index >= inventory.getArmor().size()) {
-                    return -1;
-                }
-                item = inventory.getArmor().get(index);
-                removed = inventory.removeArmor(index);
-                break;
-
-            default:
-                return -1;
-        }
-
-        // Inventory prevents the currently equipped item from being sold.
-        if (!removed) {
-            return -1;
-        }
-
-        int gold = new LootGenerator().getSellValue(item);
-        player.addGold(gold);
-        return gold;
-    }
-
-    /** Attempts to purchase an item from the current shop stock. */
-    public boolean buyItem(Item item) {
-        if (isGameOver()) {
             return false;
         }
-        return shop.purchase(item);
+        
+        Inventory inventory = player.getInventory();
+        boolean remove = false;
+
+        if (item instanceof Weapon) {
+            remove = inventory.removeWeapon(
+                    inventory.getWeapons().indexOf(item)
+            );
+        } 
+        
+        else if (item instanceof Armor) {
+            remove = inventory.removeArmor(
+                    inventory.getArmor().indexOf(item)
+            );
+        }
+
+
+        if (!remove) {
+            return false;
+        }
+
+        player.addGold(Shop.getSellValue(item));
+        return true;
     }
 
     /**
-     * Records one completed exploration and lets the shop rotate its stock
-     * after the configured number of explorations.
-     *
-     * @return true if the shop's exclusive stock was refreshed
+     * Attempts to purchase an item from the shop.
      */
-    public boolean recordExploration() {
-        if (isGameOver()) {
-            return false;
-        }
-        return shop.recordExploration();
+    public boolean buy(Item item) {
+        return canContinue() && shop.purchase(item, player);
     }
 
-    /** Starts a completely new character after Game Over. */
-    public void createNewCharacter(Character newPlayer) {
-        if (newPlayer == null) {
-            throw new IllegalArgumentException("New character cannot be null.");
+    /**
+     * Records an exploration after its event or combat is resolved.
+     *
+     * @return true if the shop's exclusive stock refreshed
+     */
+    public boolean recordExploration() {
+        return canContinue() && shop.recordExploration();
+    }
+
+    /**
+     * Awards gold for discovering a treasure chest.
+     */
+    public int awardTreasureGold() {
+
+        if (!canContinue()) {
+            return 0;
         }
 
-        player = newPlayer;
-        shop = new Shop(newPlayer);
-        state = GameState.ACTIVE;
+        int amount = 10 + (player.getLevel() * 5);
+
+        player.addGold(amount);
+
+        return amount;
+    }
+
+    /**
+     * Adds an item to the player's inventory.
+     *
+     * @return gold earned if the item was a duplicate
+     */
+    public int addLoot(Item item) {
+
+        if (!canContinue() || item == null) {
+            return 0;
+        }
+
+        return new LootGenerator().addToInventory(item, player);
     }
 }
